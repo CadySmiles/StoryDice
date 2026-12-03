@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M&R Story Cubes™ — Scenario Generator</title>
+  <style>
+    :root {
+      --bg-dark: #0f0d13;
+      --card-bg: #18141f;
+      --border-chrome: #383247;
+      --pink-primary: #ff5ca8;
+      --pink-glow: rgba(255, 92, 168, 0.25);
+      --pink-soft: #ffc2df;
+      --text-main: #f4f1f8;
+      --text-muted: #9e95b0;
+      --tier-opt: #a855f7;
+      --tier-restricted: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    header {
+      text-align: center;
+      max-width: 720px;
+      margin-bottom: 2rem;
+    }
+
+    .brand-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--pink-primary);
+      border: 1px solid var(--pink-primary);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    h1 span {
+      color: var(--pink-primary);
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-bottom: 1.75rem;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-roll {
+      padding: 0.85rem 1.4rem;
+      font-size: 0.95rem;
+      color: #fff;
+      background: linear-gradient(135deg, #ec4899, #be185d);
+      box-shadow: 0 4px 18px var(--pink-glow);
+    }
+
+    .btn-roll:hover {
+      box-shadow: 0 6px 24px rgba(255, 92, 168, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .btn-roll.tier-8 {
+      background: linear-gradient(135deg, #d946ef, #7e22ce);
+      box-shadow: 0 4px 18px rgba(168, 85, 247, 0.28);
+    }
+
+    .btn-roll.tier-9 {
+      background: linear-gradient(135deg, #f43f5e, #9f1239);
+      box-shadow: 0 4px 18px rgba(244, 63, 94, 0.28);
+    }
+
+    .btn-secondary {
+      padding: 0.85rem 1.1rem;
+      font-size: 0.85rem;
+      color: var(--text-main);
+      background: var(--card-bg);
+      border: 1px solid var(--border-chrome);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--pink-primary);
+    }
+
+    .grid {
+      display: grid;
+      gap: 1.1rem;
+      width: 100%;
+    }
+
+    /* 6 dice: 2 rows of 3 */
+    .grid.layout-6 {
+      grid-template-columns: repeat(3, 1fr);
+      max-width: 820px;
+    }
+
+    /* 8 dice: 2 rows of 4 */
+    .grid.layout-8 {
+      grid-template-columns: repeat(4, 1fr);
+      max-width: 1060px;
+    }
+
+    /* 9 dice: 3x3 */
+    .grid.layout-9 {
+      grid-template-columns: repeat(3, 1fr);
+      max-width: 820px;
+    }
+
+    /* Responsive fallback for smaller screens */
+    @media (max-width: 900px) {
+      .grid.layout-8 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 680px) {
+      .grid.layout-6,
+      .grid.layout-8,
+      .grid.layout-9 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 440px) {
+      .grid.layout-6,
+      .grid.layout-8,
+      .grid.layout-9 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .die-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-chrome);
+      border-radius: 16px;
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .die-card:hover {
+      border-color: var(--pink-primary);
+    }
+
+    .die-card.rolling {
+      animation: shake 0.32s ease-in-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-2.5deg) scale(0.98); }
+      50% { transform: rotate(2.5deg) scale(1.02); }
+      75% { transform: rotate(-1.5deg) scale(0.99); }
+    }
+
+    .die-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .die-category {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--pink-soft);
+    }
+
+    .tier-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-muted);
+    }
+
+    .tier-badge.opt {
+      background: rgba(168, 85, 247, 0.18);
+      color: #d8b4fe;
+    }
+
+    .tier-badge.restricted {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+    }
+
+    .icon-frame {
+      width: 120px;
+      height: 120px;
+      border-radius: 14px;
+      background: #110e17;
+      border: 1px dashed var(--border-chrome);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.85rem;
+      overflow: hidden;
+      padding: 0.5rem;
+    }
+
+    .icon-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .icon-fallback {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .die-result {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 0.75rem;
+      min-height: 1.5em;
+    }
+
+    .btn-reroll {
+      font-size: 0.75rem;
+      padding: 0.35rem 0.8rem;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      border-radius: 6px;
+    }
+
+    .btn-reroll:hover {
+      background: rgba(255, 92, 168, 0.2);
+      color: #fff;
+    }
+
+    .summary-box {
+      margin-top: 2rem;
+      width: 100%;
+      max-width: 1060px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-chrome);
+      border-radius: 14px;
+      padding: 1.25rem;
+    }
+
+    .summary-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.6rem;
+    }
+
+    .summary-header h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--pink-primary);
+    }
+
+    .summary-text {
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: var(--text-main);
+    }
+
+    footer {
+      margin-top: 2.5rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-tag">Melandren Behavioral Training Division</div>
+    <h1>M&amp;R <span>Story Cubes™</span></h1>
+    <p class="subtitle">Select a training tier to generate a randomized scenario. Click any individual die to re-roll just that slot.</p>
+  </header>
+
+  <div class="controls">
+    <button class="btn-roll" onclick="rollSet(6)">Roll 6 (Core Kit)</button>
+    <button class="btn-roll tier-8" onclick="rollSet(8)">Roll 8 (+ Correction &amp; Plug)</button>
+    <button class="btn-roll tier-9" onclick="rollSet(9)">Roll 9 (+ Punishment)</button>
+    <button class="btn-secondary" onclick="copyPrompt()">Copy Prompt Text</button>
+  </div>
+
+  <main class="grid layout-6" id="diceGrid"></main>
+
+  <section class="summary-box">
+    <div class="summary-header">
+      <h2>Active Scenario Summary</h2>
+      <span id="copyStatus" style="font-size: 0.78rem; color: var(--pink-soft);"></span>
+    </div>
+    <p class="summary-text" id="summaryText"></p>
+  </section>
+
+  <footer>
+    Custom icons load automatically from <code>/images/&lt;filename&gt;.png</code>
+  </footer>
+
+  <script>
+    const DICE = [
+      {
+        id: "legwear",
+        name: "Legwear",
+        tier: "Core",
+        badgeClass: "",
+        faces: [
+          { label: "Knee-High Socks", img: "legwear-knee-high-socks.png" },
+          { label: "Frilly Socks", img: "legwear-frilly-socks.png" },
+          { label: "Thigh-High Socks", img: "legwear-thigh-high-socks.png" },
+          { label: "Fishnets", img: "legwear-fishnets.png" },
+          { label: "Black Stockings", img: "legwear-black-stockings.png" },
+          { label: "Nude Stockings", img: "legwear-nude-stockings.png" }
+        ]
+      },
+      {
+        id: "footwear",
+        name: "Footwear",
+        tier: "Core",
+        badgeClass: "",
+        faces: [
+          { label: "Knee Boots", img: "footwear-knee-boots.png" },
+          { label: "Platform Heels", img: "footwear-platform-heels.png" },
+          { label: "Stiletto Heels", img: "footwear-stiletto-heels.png" },
+          { label: "Thigh-High Boots", img: "footwear-thigh-high-boots.png" },
+          { label: "Pumps", img: "footwear-pumps.png" },
+          { label: "Flats", img: "footwear-flats.png" }
+        ]
+      },
+      {
+        id: "archetype",
+        name: "Archetype",
+        tier: "Core",
+        badgeClass: "",
+        faces: [
+          { label: "Maid", img: "archetype-maid.png" },
+          { label: "Secretary", img: "archetype-secretary.png" },
+          { label: "School Girl", img: "archetype-school-girl.png" },
+          { label: "Pet", img: "archetype-pet.png" },
+          { label: "Adult Entertainer", img: "archetype-adult-entertainer.png" },
+          { label: "Trophy Wife", img: "archetype-trophy-wife.png" }
+        ]
+      },
+      {
+        id: "accessory",
+        name: "Accessory",
+        tier: "Core",
+        badgeClass: "",
+        faces: [
+          { label: "Collar", img: "accessory-collar.png" },
+          { label: "Ball Gag", img: "accessory-ball-gag.png" },
+          { label: "Ring Gag", img: "accessory-ring-gag.png" },
+          { label: "Blindfold", img: "accessory-blindfold.png" },
+          { label: "Wrist Cuffs", img: "accessory-wrist-cuffs.png" },
+          { label: "Leg Cuffs", img: "accessory-leg-cuffs.png" }
+        ]
+      },
+      {
+        id: "mood",
+        name: "Mood",
+        tier: "Core",
+        badgeClass: "",
+        faces: [
+          { label: "Stern", img: "mood-stern.png" },
+          { label: "Seductive", img: "mood-seductive.png" },
+          { label: "Clinical", img: "mood-clinical.png" },
+          { label: "Cruel", img: "mood-cruel.png" },
+          { label: "Punitive", img: "mood-punitive.png" },
+          { label: "Possessive", img: "mood-possessive.png" }
+        ]
+      },
+      {
+        id: "partner",
+        name: "Partner",
+        tier: "Core",
+        badgeClass: "",
+        faces: [
+          { label: "Male", img: "partner-male.png" },
+          { label: "Female", img: "partner-female.png" },
+          { label: "Trans / Sissy", img: "partner-trans-sissy.png" },
+          { label: "Couple", img: "partner-couple.png" },
+          { label: "Group / Audience", img: "partner-group.png" },
+          { label: "Solo", img: "partner-solo.png" }
+        ]
+      },
+      {
+        id: "correction",
+        name: "Correction",
+        tier: "Optional",
+        badgeClass: "opt",
+        faces: [
+          { label: "Hand", img: "correction-hand.png" },
+          { label: "Paddle", img: "correction-paddle.png" },
+          { label: "Crop", img: "correction-crop.png" },
+          { label: "Corner Time", img: "correction-corner-time.png" },
+          { label: "Removal of Clothing", img: "correction-removal-of-clothing.png" },
+          { label: "Begging", img: "correction-begging.png" }
+        ]
+      },
+      {
+        id: "plug",
+        name: "Plug",
+        tier: "Optional",
+        badgeClass: "opt",
+        faces: [
+          { label: "Inflating", img: "plug-inflating.png" },
+          { label: "Vibrating", img: "plug-vibrating.png" },
+          { label: "Shocking", img: "plug-shocking.png" },
+          { label: "Thrusting", img: "plug-thrusting.png" },
+          { label: "Ejaculating", img: "plug-ejaculating.png" },
+          { label: "All of the Above", img: "plug-all-of-the-above.png" }
+        ]
+      },
+      {
+        id: "punishment",
+        name: "Punishment",
+        tier: "Restricted",
+        badgeClass: "restricted",
+        faces: [
+          { label: "Sawhorse", img: "punishment-sawhorse.png" },
+          { label: "Fucking Machine", img: "punishment-fucking-machine.png" },
+          { label: "St. Andrew's Cross", img: "punishment-st-andrews-cross.png" },
+          { label: "Bound in a Trunk", img: "punishment-bound-in-a-trunk.png" },
+          { label: "Suspension Rig", img: "punishment-suspension-rig.png" },
+          { label: "Pillory / Stocks", img: "punishment-pillory.png" }
+        ]
+      }
+    ];
+
+    let activeCount = 6;
+    let currentRolls = [];
+
+    function randomFace(dieIndex) {
+      const faces = DICE[dieIndex].faces;
+      return faces[Math.floor(Math.random() * faces.length)];
+    }
+
+    function rollSet(count) {
+      activeCount = count;
+      currentRolls = [];
+      for (let i = 0; i < count; i++) {
+        currentRolls.push(randomFace(i));
+      }
+      renderGrid(true);
+      updateSummary();
+    }
+
+    function rerollSingle(index) {
+      currentRolls[index] = randomFace(index);
+      renderGrid(false, index);
+      updateSummary();
+    }
+
+    function renderGrid(animateAll = false, singleIndex = -1) {
+      const grid = document.getElementById("diceGrid");
+      grid.className = `grid layout-${activeCount}`;
+      grid.innerHTML = "";
+
+      for (let i = 0; i < activeCount; i++) {
+        const die = DICE[i];
+        const rolled = currentRolls[i];
+
+        const card = document.createElement("div");
+        card.className = "die-card";
+        if (animateAll || i === singleIndex) {
+          card.classList.add("rolling");
+        }
+
+        card.innerHTML = `
+          <div class="die-header">
+            <span class="die-category">${die.name}</span>
+            <span class="tier-badge ${die.badgeClass}">${die.tier}</span>
+          </div>
+          <div class="icon-frame">
+            <img src="images/${rolled.img}" alt="${rolled.label}"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+            <div class="icon-fallback" style="display:none;">
+              <code>images/${rolled.img}</code>
+            </div>
+          </div>
+          <div class="die-result">${rolled.label}</div>
+          <button class="btn-reroll" onclick="rerollSingle(${i})">Re-roll Die</button>
+        `;
+
+        grid.appendChild(card);
+      }
+    }
+
+    function updateSummary() {
+      const parts = currentRolls.map((roll, idx) => `<strong>${DICE[idx].name}:</strong> ${roll.label}`);
+      document.getElementById("summaryText").innerHTML = parts.join(" &nbsp;•&nbsp; ");
+    }
+
+    function copyPrompt() {
+      const plainText = currentRolls
+        .map((roll, idx) => `${DICE[idx].name}: ${roll.label}`)
+        .join(" | ");
+      navigator.clipboard.writeText(plainText).then(() => {
+        const status = document.getElementById("copyStatus");
+        status.textContent = "Copied to clipboard!";
+        setTimeout(() => { status.textContent = ""; }, 2000);
+      });
+    }
+
+    // Initial roll on page load
+    rollSet(6);
+  </script>
+</body>
+</html>
