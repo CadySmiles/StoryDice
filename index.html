@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>M&R Story Cubes™ — Scenario Generator</title>
+  <title>M&R StoryDice™ — Scenario Generator</title>
   <style>
     :root {
       --bg-dark: #0f0d13;
@@ -131,45 +131,34 @@
       display: grid;
       gap: 1.1rem;
       width: 100%;
-    }
-
-    /* 6 dice: 2 rows of 3 */
-    .grid.layout-6 {
+      max-width: 1020px;
       grid-template-columns: repeat(3, 1fr);
-      max-width: 820px;
     }
 
-    /* 8 dice: 2 rows of 4 */
-    .grid.layout-8 {
+    .grid.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .grid.cols-4 {
       grid-template-columns: repeat(4, 1fr);
-      max-width: 1060px;
     }
 
-    /* 9 dice: 3x3 */
-    .grid.layout-9 {
-      grid-template-columns: repeat(3, 1fr);
-      max-width: 820px;
-    }
-
-    /* Responsive fallback for smaller screens */
-    @media (max-width: 900px) {
-      .grid.layout-8 {
+    @media (max-width: 820px) {
+      .grid.cols-4 {
         grid-template-columns: repeat(2, 1fr);
       }
     }
 
-    @media (max-width: 680px) {
-      .grid.layout-6,
-      .grid.layout-8,
-      .grid.layout-9 {
+    @media (max-width: 640px) {
+      .grid.cols-3,
+      .grid.cols-4 {
         grid-template-columns: repeat(2, 1fr);
       }
     }
 
-    @media (max-width: 440px) {
-      .grid.layout-6,
-      .grid.layout-8,
-      .grid.layout-9 {
+    @media (max-width: 420px) {
+      .grid.cols-3,
+      .grid.cols-4 {
         grid-template-columns: 1fr;
       }
     }
@@ -289,7 +278,7 @@
     .summary-box {
       margin-top: 2rem;
       width: 100%;
-      max-width: 1060px;
+      max-width: 1020px;
       background: var(--card-bg);
       border: 1px solid var(--border-chrome);
       border-radius: 14px;
@@ -328,18 +317,18 @@
 
   <header>
     <div class="brand-tag">Melandren Behavioral Training Division</div>
-    <h1>M&amp;R <span>Story Cubes™</span></h1>
+    <h1>M&amp;R <span>StoryDice™</span></h1>
     <p class="subtitle">Select a training tier to generate a randomized scenario. Click any individual die to re-roll just that slot.</p>
   </header>
 
   <div class="controls">
     <button class="btn-roll" onclick="rollSet(6)">Roll 6 (Core Kit)</button>
-    <button class="btn-roll tier-8" onclick="rollSet(8)">Roll 8 (+ Correction &amp; Plug)</button>
+    <button class="btn-roll tier-8" onclick="rollSet(8)">Roll 8 (+ Accessory &amp; Plug)</button>
     <button class="btn-roll tier-9" onclick="rollSet(9)">Roll 9 (+ Punishment)</button>
     <button class="btn-secondary" onclick="copyPrompt()">Copy Prompt Text</button>
   </div>
 
-  <main class="grid layout-6" id="diceGrid"></main>
+  <main class="grid cols-3" id="diceGrid"></main>
 
   <section class="summary-box">
     <div class="summary-header">
@@ -354,9 +343,8 @@
   </footer>
 
   <script>
-    const DICE = [
-      {
-        id: "legwear",
+    const DICE_CATALOG = {
+      legwear: {
         name: "Legwear",
         tier: "Core",
         badgeClass: "",
@@ -369,8 +357,7 @@
           { label: "Nude Stockings", img: "legwear-nude-stockings.png" }
         ]
       },
-      {
-        id: "footwear",
+      footwear: {
         name: "Footwear",
         tier: "Core",
         badgeClass: "",
@@ -383,8 +370,7 @@
           { label: "Flats", img: "footwear-flats.png" }
         ]
       },
-      {
-        id: "archetype",
+      archetype: {
         name: "Archetype",
         tier: "Core",
         badgeClass: "",
@@ -397,11 +383,10 @@
           { label: "Trophy Wife", img: "archetype-trophy-wife.png" }
         ]
       },
-      {
-        id: "accessory",
+      accessory: {
         name: "Accessory",
-        tier: "Core",
-        badgeClass: "",
+        tier: "Optional",
+        badgeClass: "opt",
         faces: [
           { label: "Collar", img: "accessory-collar.png" },
           { label: "Ball Gag", img: "accessory-ball-gag.png" },
@@ -411,8 +396,7 @@
           { label: "Leg Cuffs", img: "accessory-leg-cuffs.png" }
         ]
       },
-      {
-        id: "mood",
+      mood: {
         name: "Mood",
         tier: "Core",
         badgeClass: "",
@@ -425,8 +409,7 @@
           { label: "Possessive", img: "mood-possessive.png" }
         ]
       },
-      {
-        id: "partner",
+      partner: {
         name: "Partner",
         tier: "Core",
         badgeClass: "",
@@ -439,11 +422,10 @@
           { label: "Solo", img: "partner-solo.png" }
         ]
       },
-      {
-        id: "correction",
+      correction: {
         name: "Correction",
-        tier: "Optional",
-        badgeClass: "opt",
+        tier: "Core",
+        badgeClass: "",
         faces: [
           { label: "Hand", img: "correction-hand.png" },
           { label: "Paddle", img: "correction-paddle.png" },
@@ -453,8 +435,7 @@
           { label: "Begging", img: "correction-begging.png" }
         ]
       },
-      {
-        id: "plug",
+      plug: {
         name: "Plug",
         tier: "Optional",
         badgeClass: "opt",
@@ -464,11 +445,10 @@
           { label: "Shocking", img: "plug-shocking.png" },
           { label: "Thrusting", img: "plug-thrusting.png" },
           { label: "Ejaculating", img: "plug-ejaculating.png" },
-          { label: "All of the Above", img: "plug-all.png" }
+          { label: "All of the Above", img: "plug-all-of-the-above.png" }
         ]
       },
-      {
-        id: "punishment",
+      punishment: {
         name: "Punishment",
         tier: "Restricted",
         badgeClass: "restricted",
@@ -476,45 +456,69 @@
           { label: "Sawhorse", img: "punishment-sawhorse.png" },
           { label: "Fucking Machine", img: "punishment-fucking-machine.png" },
           { label: "St. Andrew's Cross", img: "punishment-st-andrews-cross.png" },
-          { label: "Cage/Kennel", img: "punishment-cage.png" },
-          { label: "Anal Hook", img: "punishment-hook.png" },
+          { label: "Bound in a Trunk", img: "punishment-bound-in-a-trunk.png" },
+          { label: "Suspension Rig", img: "punishment-suspension-rig.png" },
           { label: "Pillory / Stocks", img: "punishment-pillory.png" }
         ]
       }
-    ];
+    };
+
+    const SET_LAYOUTS = {
+      6: [
+        "legwear", "footwear", "archetype",
+        "partner", "mood", "correction"
+      ],
+      8: [
+        "legwear", "footwear", "archetype", "accessory",
+        "mood", "partner", "correction", "plug"
+      ],
+      9: [
+        "legwear", "footwear", "archetype",
+        "partner", "mood", "correction",
+        "accessory", "plug", "punishment"
+      ]
+    };
 
     let activeCount = 6;
+    let activeKeys = [];
     let currentRolls = [];
 
-    function randomFace(dieIndex) {
-      const faces = DICE[dieIndex].faces;
+    function randomFace(key) {
+      const faces = DICE_CATALOG[key].faces;
       return faces[Math.floor(Math.random() * faces.length)];
     }
 
     function rollSet(count) {
       activeCount = count;
-      currentRolls = [];
-      for (let i = 0; i < count; i++) {
-        currentRolls.push(randomFace(i));
-      }
+      activeKeys = SET_LAYOUTS[count];
+      currentRolls = activeKeys.map(key => randomFace(key));
       renderGrid(true);
       updateSummary();
     }
 
     function rerollSingle(index) {
-      currentRolls[index] = randomFace(index);
+      const key = activeKeys[index];
+      currentRolls[index] = randomFace(key);
       renderGrid(false, index);
       updateSummary();
     }
 
     function renderGrid(animateAll = false, singleIndex = -1) {
       const grid = document.getElementById("diceGrid");
-      grid.className = `grid layout-${activeCount}`;
+      grid.className = "grid " + (activeCount === 8 ? "cols-4" : "cols-3");
       grid.innerHTML = "";
 
-      for (let i = 0; i < activeCount; i++) {
-        const die = DICE[i];
+      for (let i = 0; i < activeKeys.length; i++) {
+        const key = activeKeys[i];
+        const die = DICE_CATALOG[key];
         const rolled = currentRolls[i];
+
+        let tierText = die.tier;
+        let badgeClass = die.badgeClass;
+        if (activeCount === 8 && key === "correction") {
+          tierText = "Optional";
+          badgeClass = "opt";
+        }
 
         const card = document.createElement("div");
         card.className = "die-card";
@@ -525,7 +529,7 @@
         card.innerHTML = `
           <div class="die-header">
             <span class="die-category">${die.name}</span>
-            <span class="tier-badge ${die.badgeClass}">${die.tier}</span>
+            <span class="tier-badge ${badgeClass}">${tierText}</span>
           </div>
           <div class="icon-frame">
             <img src="images/${rolled.img}" alt="${rolled.label}"
@@ -543,13 +547,16 @@
     }
 
     function updateSummary() {
-      const parts = currentRolls.map((roll, idx) => `<strong>${DICE[idx].name}:</strong> ${roll.label}`);
+      const parts = currentRolls.map((roll, idx) => {
+        const key = activeKeys[idx];
+        return `<strong>${DICE_CATALOG[key].name}:</strong> ${roll.label}`;
+      });
       document.getElementById("summaryText").innerHTML = parts.join(" &nbsp;•&nbsp; ");
     }
 
     function copyPrompt() {
       const plainText = currentRolls
-        .map((roll, idx) => `${DICE[idx].name}: ${roll.label}`)
+        .map((roll, idx) => `${DICE_CATALOG[activeKeys[idx]].name}: ${roll.label}`)
         .join(" | ");
       navigator.clipboard.writeText(plainText).then(() => {
         const status = document.getElementById("copyStatus");
